@@ -26,7 +26,7 @@ CONTROLS = "hh_size + log_land + C(education) + C(hh_type) + log_other_tlu"
 CHICKEN_TLU = 0.01  # standard tropical livestock units per chicken
 
 INK, MUTED, GRID = "#0b0b0b", "#52514e", "#e1e0d9"
-BLUE, ORANGE, SURFACE = "#257de0", "#f47230", "#ffffff"
+BLUE, GREY, SURFACE = "#257de0", "#8a8a86", "#ffffff"
 
 
 # ---------------------------------------------------------------- 1. load
@@ -249,96 +249,93 @@ def describe(sample, d):
 
 
 # ---------------------------------------------------------------- 4. charts
-def style():
-    plt.rcParams.update({
-        "font.family": "sans-serif", "font.size": 10, "text.color": INK, "axes.labelcolor": MUTED,
-        "xtick.color": MUTED, "ytick.color": MUTED, "axes.edgecolor": GRID, "figure.facecolor": SURFACE,
-        "axes.facecolor": SURFACE, "axes.spines.top": False, "axes.spines.right": False,
-        "axes.spines.left": False, "axes.titlesize": 12, "axes.titleweight": "bold",
-        "axes.titlelocation": "left", "axes.titlepad": 14, "legend.frameon": False,
-        "ytick.major.size": 0, "xtick.major.size": 0, "axes.axisbelow": True})
+FOOD_NAMES = {"grainsrootstubers": "Grains, roots, tubers", "legumes": "Beans and other legumes",
+              "nuts_seeds": "Nuts and seeds", "veg_leafy": "Leafy vegetables",
+              "vita_veg_fruit": "Vitamin A vegetables, fruits", "vegetables": "Other vegetables",
+              "fruits": "Other fruits", "meat": "Meat", "eggs": "Eggs", "milk_dairy": "Milk and dairy"}
+WITH, WITHOUT = "With chickens", "Without chickens"
 
 
-def save(fig, path, foot):
-    fig.text(0.01, 0.01, foot + "\nSource: RHoMIS, doi:10.7910/DVN/WS38SA (CC0). Own analysis.",
-             fontsize=8, color=MUTED, va="bottom")
-    fig.tight_layout(rect=(0, 0.045 * (foot.count("\n") + 2), 1, 1))
+def canvas(title, subtitle, note, height=5.6, left=0.08, legend=False):
+    """A figure with a plain-language title, room for the chart, and the source line."""
+    fig = plt.figure(figsize=(8, height), facecolor=SURFACE)
+    fig.text(0.05, 1 - 0.42 / height, title, fontsize=17, weight="bold", color=INK, va="center")
+    fig.text(0.05, 1 - 0.78 / height, subtitle, fontsize=10.5, color=MUTED, va="center")
+    fig.text(0.05, 0.12 / height, f"{note}\nSource: RHoMIS, doi:10.7910/DVN/WS38SA (CC0).",
+             fontsize=8.5, color=MUTED, va="bottom")
+    top = 1.45 if legend else 1.1
+    ax = fig.add_axes([left, 1.0 / height, 0.95 - left, 1 - (1.0 + top) / height])
+    ax.spines[["top", "right", "left", "bottom"]].set_visible(False)
+    ax.tick_params(length=0, colors=INK)
+    if legend:
+        marks = [plt.Rectangle((0, 0), 1, 1, color=c) for c in (BLUE, GREY)]
+        fig.legend(marks, [WITH, WITHOUT], loc="center left", bbox_to_anchor=(0.04, 1 - 1.15 / height),
+                   ncols=2, frameon=False, fontsize=10.5, handlelength=1, handleheight=1)
+    return fig, ax
+
+
+def two_bars(path, title, subtitle, note, values, fmt, top):
+    fig, ax = canvas(title, subtitle, note)
+    for x, (v, colour) in enumerate(zip(values, (BLUE, GREY))):
+        ax.bar(x, v, width=0.45, color=colour)
+        ax.text(x, v + top * 0.02, fmt.format(v), ha="center", fontsize=28, weight="bold", color=INK)
+    ax.set_xticks([0, 1], [WITH, WITHOUT], fontsize=13)
+    ax.set_yticks([])
+    ax.set_xlim(-0.6, 1.6)
+    ax.set_ylim(0, top)
+    ax.spines["bottom"].set(visible=True, color=GRID)
     fig.savefig(path, dpi=160)
     plt.close(fig)
 
 
-def forest(ax, labels, est, lo, hi, highlight=()):
-    y = np.arange(len(labels))[::-1]
-    for yi, e, l, h, lab in zip(y, est, lo, hi, labels):
-        if np.isnan(e):
-            ax.text(0.03, yi, "too few households in one group", va="center", fontsize=9, color=MUTED)
-            continue
-        c = ORANGE if lab in highlight else BLUE
-        ax.plot([l, h], [yi, yi], color=c, lw=2, solid_capstyle="round")
-        ax.plot(e, yi, "o", color=c, ms=8, mec=SURFACE, mew=1.5)
-        ax.text(h + 0.04, yi, f"{e:+.2f}", va="center", fontsize=9, color=INK)
-    ax.axvline(0, color=MUTED, lw=1)
-    ax.set_yticks(y, labels)
-    ax.set_ylim(-0.6, len(labels) - 0.4)
-    ax.grid(axis="x", color=GRID, lw=0.8)
-    ax.margins(x=0.12)
+def charts(sample, by_project, foods, out):
+    means = sample.groupby("keeps")["hdds"].mean()
+    two_bars(out / "1_average_food_groups.png", "Families with chickens ate a more varied diet",
+             "Average number of food groups eaten at least weekly, out of 10",
+             f"{len(sample):,} households in Tanzania. Simple averages; after adjusting for household differences the gap is about 0.4.",
+             [means[1], means[0]], "{:.1f}", 10)
 
+    eggs = foods.set_index("food_group").loc["eggs"]
+    two_bars(out / "2_eggs.png", "Eggs are the biggest difference",
+             "Share of households that ate eggs at least once a week",
+             f"{eggs['n']:,.0f} households in Tanzania. This shows a link, not a cause.",
+             [eggs["share_keepers"] * 100, eggs["share_non_keepers"] * 100], "{:.0f}%", 48)
 
-def charts(df, sample, by_project, models, out):
-    style()
-    # which diet question each project used
-    kinds = ["good and bad season", "last month only", "one answer for all periods"]
-    share = pd.crosstab(df["project"], df["question"], normalize="index").reindex(
-        index=list(PROJECTS.values()), columns=kinds).fillna(0) * 100
-    n = df["project"].value_counts()
-    fig, ax = plt.subplots(figsize=(8, 4.4))
-    left = np.zeros(len(share))
-    y = np.arange(len(share))[::-1]
-    for kind, colour in zip(kinds, [BLUE, ORANGE, "#00b894"]):
-        ax.barh(y, share[kind], left=left, height=0.6, color=colour, edgecolor=SURFACE, lw=2, label=kind)
-        for yi, v, l in zip(y, share[kind], left):
-            if v >= 8:
-                ax.text(l + v / 2, yi, f"{v:.0f}%", ha="center", va="center", fontsize=9, color="white" if colour == BLUE else INK)
-        left += share[kind].to_numpy()
-    ax.set_yticks(y, [f"{p} (n={n[p]})" for p in share.index])
-    ax.set_xlim(0, 100)
-    ax.set_xlabel("Share of households (%)")
-    ax.set_title("Households were not all asked the same diet question")
-    ax.legend(ncols=3, loc="upper center", bbox_to_anchor=(0.45, -0.16), fontsize=9)
-    save(fig, out / "1_diet_question_by_project.png", "Gaps to 100% are households with no diet data.")
+    # every food group
+    f = foods.sort_values("share_keepers")
+    gap = foods.set_index("food_group")["adjusted_difference"] * 100
+    fig, ax = canvas("What did families eat every week?", "Share of households that ate each food at least weekly",
+                     f"Simple shares. After adjusting for household differences, the egg gap stays at about {gap['eggs']:.0f} points\n"
+                     f"and the milk gap drops to about {gap['milk_dairy']:.0f}.", 7.6, 0.33, legend=True)
+    y = np.arange(len(f))
+    for share, off, colour in [(f["share_keepers"], 0.2, BLUE), (f["share_non_keepers"], -0.2, GREY)]:
+        ax.barh(y + off, share * 100, height=0.36, color=colour)
+        for yi, v in zip(y + off, share * 100):
+            ax.text(v + 1, yi, f"{v:.0f}%", va="center", fontsize=9, color=INK)
+    ax.set_yticks(y, [FOOD_NAMES[g] for g in f["food_group"]], fontsize=10.5)
+    ax.set_xticks([])
+    ax.set_xlim(0, 108)
+    ax.set_ylim(-0.6, len(f) - 0.4)
+    fig.savefig(out / "3_foods.png", dpi=160)
+    plt.close(fig)
 
-    # distribution of the score in the two groups
-    fig, ax = plt.subplots(figsize=(8, 4.4))
-    for k, off, colour, lab in [(0, -0.2, ORANGE, "No chickens"), (1, 0.2, BLUE, "Keeps chickens")]:
-        s = sample.loc[sample["keeps"] == k, "hdds"]
-        pct = s.value_counts(normalize=True).reindex(range(11), fill_value=0) * 100
-        ax.bar(pct.index + off, pct, width=0.38, color=colour, edgecolor=SURFACE, lw=1,
-               label=f"{lab} (n={len(s):,}, mean {s.mean():.2f})")
-    ax.set_xticks(range(11))
-    ax.set_xlabel("Food groups eaten at least weekly (HDDS, 0-10)")
-    ax.set_ylabel("Share of group (%)")
-    ax.grid(axis="y", color=GRID, lw=0.8)
-    ax.set_title("Dietary diversity in the two groups, before any adjustment")
-    ax.legend(loc="upper left", fontsize=9)
-    save(fig, out / "2_hdds_distribution.png", "Raw comparison: the groups also differ in project and place.")
-
-    fig, ax = plt.subplots(figsize=(8, 4.4))
-    labels = [f"{r.project} ({r.keepers} / {r.non_keepers})" for r in by_project.itertuples()]
-    main = models[models["model"].str.startswith("3.")].iloc[0]
-    forest(ax, labels + ["All projects"], [*by_project["difference"], main["estimate"]],
-           [*by_project["ci_low"], main["ci_low"]], [*by_project["ci_high"], main["ci_high"]], {"All projects"})
-    ax.set_xlabel("Adjusted difference in HDDS, chicken keepers minus others (food groups)")
-    ax.set_title("Difference in dietary diversity by project")
-    save(fig, out / "3_difference_by_project.png",
-         "Lines are 95% confidence intervals. In brackets: households with / without chickens.")
-
-    fig, ax = plt.subplots(figsize=(8, 5.4))
-    names = [m if ok else f"{m} *" for m, ok in zip(models["model"], models["planned"])]
-    forest(ax, names, models["estimate"], models["ci_low"], models["ci_high"], {main["model"]})
-    ax.set_xlabel("Difference in HDDS, chicken keepers minus others (food groups)")
-    ax.set_title("How the estimate changes with the method")
-    save(fig, out / "4_estimates_by_method.png",
-         "Lines are 95% confidence intervals clustered by place. Rows below model 3 use its controls.\n* Added after seeing the planned results.")
+    # each survey round
+    clear = by_project.loc[(by_project["ci_low"] > 0) | (by_project["ci_high"] < 0), "project"]
+    fig, ax = canvas("The gap is not the same in every survey",
+                     "Average number of food groups eaten at least weekly, out of 10",
+                     f"Only {' and '.join(clear)} show a clear difference after adjusting for household differences.",
+                     legend=True)
+    x = np.arange(len(by_project))
+    for mean, off, colour in [(by_project["mean_keepers"], -0.2, BLUE), (by_project["mean_non_keepers"], 0.2, GREY)]:
+        ax.bar(x + off, mean, width=0.36, color=colour)
+        for xi, v in zip(x + off, mean):
+            ax.text(xi, v + 0.12, f"{v:.1f}", ha="center", fontsize=10.5, color=INK)
+    ax.set_xticks(x, by_project["project"], fontsize=10.5)
+    ax.set_yticks([])
+    ax.set_ylim(0, 8.6)
+    ax.spines["bottom"].set(visible=True, color=GRID)
+    fig.savefig(out / "4_by_survey.png", dpi=160)
+    plt.close(fig)
 
 
 # ---------------------------------------------------------------- run
@@ -354,7 +351,7 @@ def main():
     df, sample, log = clean(load(a.indicator, a.survey))
     models, d, fitted, info = estimate(sample)
     groups, by_project, foods = describe(sample, d)
-    charts(df, sample, by_project, models, a.out / "charts")
+    charts(sample, by_project, foods, a.out / "charts")
 
     t = a.out / "tables"
     log.to_csv(t / "cleaning_log.csv", index=False)

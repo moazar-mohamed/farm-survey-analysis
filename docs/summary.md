@@ -16,7 +16,7 @@ ate from about 0.4 more food groups, out of 10, than similar households without 
 | **Main model: also similar size, land, education, household type, other animals** | **0.39** | **0.21 to 0.57** |
 | Main model, eggs and meat not counted | 0.16 | 0.01 to 0.32 |
 
-![Difference by project](../outputs/charts/3_difference_by_project.png)
+![Average food groups in each survey](../outputs/charts/4_by_survey.png)
 
 **What makes the evidence moderate**
 

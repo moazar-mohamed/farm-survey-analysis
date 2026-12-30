@@ -9,7 +9,9 @@ that do not?
 household differences (3,452 households). About half of this is eggs, the result varies between projects, and it is an association,
 not proof that chickens improve diets. See the [one-page summary](docs/summary.md).
 
-![How the estimate changes with the method](outputs/charts/4_estimates_by_method.png)
+![Average number of food groups in households with and without chickens](outputs/charts/1_average_food_groups.png)
+
+![Share of households that ate eggs weekly](outputs/charts/2_eggs.png)
 
 ## Data
 
