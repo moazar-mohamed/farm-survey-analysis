@@ -1,0 +1,12 @@
+model,planned,estimate,ci_low,ci_high,p,n,keepers,clusters
+1. Raw difference,True,0.5874,0.3809,0.7939,0.0,3570,2376,336
+2. Within project-year and question type,True,0.4051,0.2295,0.5807,0.0,3570,2376,336
+3. Main model: plus household controls,True,0.3894,0.2106,0.5682,0.0,3452,2322,334
+Last-month question only,True,0.1099,-0.1034,0.3233,0.3113,1879,1363,306
+Good-season question only,True,0.6101,0.3735,0.8466,0.0,1704,1058,189
+Lean season instead of good season,True,0.2626,0.0829,0.4423,0.0043,3452,2322,334
+HDDS without eggs and meat,True,0.1632,0.0061,0.3203,0.0418,3452,2322,334
+Without land of 100 ha or more,True,0.3886,0.2094,0.5677,0.0,3445,2318,334
+HDDS without eggs only,False,0.1928,0.0266,0.3591,0.0231,3452,2322,334
+Within the same place,False,0.2956,0.1087,0.4824,0.002,3452,2322,334
+Without CRA 2018,False,0.1779,-0.0025,0.3583,0.0532,2626,1765,293

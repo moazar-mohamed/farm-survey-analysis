@@ -1,0 +1,18 @@
+{
+  "six_project_years": {
+    "p": 0.09375,
+    "sign_patterns": 64,
+    "smallest_possible_p": 0.03125
+  },
+  "five_projects": {
+    "p": 0.0625,
+    "sign_patterns": 32,
+    "smallest_possible_p": 0.0625
+  },
+  "extra_difference_where_season_question_asked": {
+    "estimate": 0.5785163648295064,
+    "ci_low": 0.2963339045856317,
+    "ci_high": 0.8606988250733811,
+    "p": 6.836143078940712e-05
+  }
+}

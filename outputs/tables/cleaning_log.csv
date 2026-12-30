@@ -1,0 +1,20 @@
+step,households,reason
+Tanzania households in the raw file,3593,iso_country_code == TZ
+Household size 0 set to missing,105,A household cannot have no members
+Cultivated land missing,16,Left missing
+Cultivated land of 100 ha or more,7,Kept; land enters as log(1 + ha) and a robustness check removes them
+Income above 1 billion TZS,11,Not plausible; income is not used in any model
+Head's education not recorded,83,Kept as its own category
+Household type grouped as other,44,"Rare types, blanks and 'single' with no sex recorded"
+HDDS from the good-season question,1796,Main outcome where it was asked
+HDDS from the last-month question,1779,Used only where the season question was not asked
+No HDDS from any question,18,Cannot be analysed
+HDDS rebuilt from food groups equals the published score,3575,Out of 3575 households with a score
+Chicken count given,2977,Used as recorded
+"Chicken count blank, household said it owns no animals",305,Set to 0
+"Chicken count blank, other animals were counted",305,Set to 0
+"Chicken count blank, nothing to check it against",6,Left missing
+"Livestock above 1,000 units",1,"One fish farm with 300,000 fish; kept, other livestock enters as log(1 + units)"
+Different places (0.1 degree GPS squares),336,Used to cluster standard errors
+Season question asked and household reported a food-shortage season,1796,Out of 1796 asked: the question depended on this answer
+Households in the group comparison,3570,HDDS and chicken ownership both known
